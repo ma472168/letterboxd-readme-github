@@ -1,6 +1,7 @@
 import base64, os, re, textwrap, urllib.request
 import xml.etree.ElementTree as ET
-from datetime import date
+from datetime import date, datetime, timezone
+from email.utils import parsedate_to_datetime
 from html import escape, unescape
 
 USER = os.environ["LETTERBOXD_USER"]
@@ -37,19 +38,20 @@ BIO = ["fak bro", "@xenredda on ig"]
 PLACE = "mex  ·  xenredda.me"
 
 STATS = {"Films": "7", "This year": "5", "Following": "0", "Followers": "0"}
+BASE = datetime(2026, 12, 22, tzinfo=timezone.utc)  # fecha en que Films era 7
 
-def get_stats():
-    stats = dict(STATS)
-    try:
-        page = get(f"https://letterboxd.com/{USER}/").decode()
-        found = re.findall(r'class="value">([^<]+)</span>\s*<span class="definition[^"]*">([^<]+)<', page)
-        found = {unescape(k).replace("\xa0", " ").strip().capitalize(): v for v, k in found}
-        if not set(stats) & set(found):
-            print("Aviso: no encontré los stats; uso los de respaldo.")
-        stats.update({k: found[k] for k in stats if k in found})
-    except Exception as e:
-        print("Aviso: uso stats de respaldo:", e)
-    return stats
+def get_stats(xml):
+    year, this_year, new = str(date.today().year), 0, set()
+    for it in ET.fromstring(xml).iter("item"):
+        f = lambda k: it.findtext("l:" + k, "", NS)
+        if not f("filmTitle"):
+            continue
+        this_year += f("watchedDate").startswith(year)
+        pub = it.findtext("pubDate")
+        if pub and parsedate_to_datetime(pub) >= BASE and f("rewatch") != "Yes":
+            new.add((f("filmTitle"), f("filmYear")))
+    return dict(STATS, **{"Films": str(int(STATS["Films"]) + len(new)),
+                          "This year": str(this_year)})
 
 def header(stats):
     out = ['<circle cx="60" cy="62" r="40" fill="#456"/><circle cx="60" cy="52" r="14" fill="#678"/>'
@@ -94,8 +96,9 @@ def render(reviews, stats=STATS):
             + "".join(body) + "</g></svg>")
 
 if __name__ == "__main__":
-    reviews = parse(get(f"https://letterboxd.com/{USER}/rss/"))
+    xml = get(f"https://letterboxd.com/{USER}/rss/")
+    reviews = parse(xml)
     if not reviews:
         raise SystemExit("No encontré reseñas; no se modifica la tarjeta.")
     with open("letterboxd.svg", "w", encoding="utf-8") as fh:
-        fh.write(render(reviews, get_stats()))
+        fh.write(render(reviews, get_stats(xml)))
