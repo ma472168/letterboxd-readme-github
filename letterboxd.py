@@ -37,8 +37,8 @@ NAME = "Cesar Martinez"
 BIO = ["fak bro", "@xenredda on ig"]
 PLACE = "mex  ·  xenredda.me"
 
-STATS = {"Films": "7", "This year": "5", "Following": "0", "Followers": "0"}
-BASE = datetime(2026, 12, 22, tzinfo=timezone.utc)  # fecha en que Films era 7
+STATS = {"Films": "9", "This year": "5", "Following": "0", "Followers": "0"}
+BASE = datetime(2026, 12, 22, 18, 30, tzinfo=timezone(timedelta(hours=-6)))
 
 def get_stats(xml):
     year, this_year, new = str(date.today().year), 0, set()
