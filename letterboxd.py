@@ -5,7 +5,7 @@ from email.utils import parsedate_to_datetime
 from html import escape, unescape
 
 USER = os.environ["LETTERBOXD_USER"]
-MAX = 4
+MAX = 6
 NS = {"l": "https://letterboxd.com"}
 
 def get(url):
